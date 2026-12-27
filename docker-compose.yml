@@ -1,0 +1,30 @@
+services:
+  api:                          # service 1 : notre API
+    build: .                    # construit l'image avec le Dockerfile du dossier
+    image: tp-api:1.0           # nom de l'image (réutilisée au TP 3)
+    ports:
+      - "8000:8000"             # port de l'hôte : port du conteneur
+    environment:
+      # « db » = nom du service ci-dessous (DNS interne de Compose)
+      - DATABASE_URL=postgresql://user:pass@db:5432/appdb
+    depends_on:
+      db:
+        condition: service_healthy   # attend que PostgreSQL soit PRÊT
+    restart: unless-stopped     # redémarre l'API si elle plante
+
+  db:                           # service 2 : la base de données
+    image: postgres:15
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=pass  # TP uniquement ; en vrai : fichier .env non versionné
+      - POSTGRES_DB=appdb
+    volumes:
+      - db_data:/var/lib/postgresql/data   # données conservées hors du conteneur
+    healthcheck:                # teste la base toutes les 5 s
+      test: ["CMD-SHELL", "pg_isready -U user -d appdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db_data:                      # volume nommé, géré par Docker
